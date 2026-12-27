@@ -11,7 +11,32 @@ function startWake(){if(!recognition&&!initSpeech())return;wakeMode=true;listeni
 function stopWake(){listening=false;wakeMode=false;if(recognition)recognition.stop();status('STANDBY');$('wakeText').textContent='Wake-word listener is off';$('mic').querySelector('b').textContent='ACTIVATE JARVIS';}
 $('mic').onclick=()=>listening?stopWake():startWake();
 function localAnswer(q){const s=q.toLowerCase();if(/\b(time|clock)\b/.test(s))return 'The time is '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});if(/\b(date|today)\b/.test(s))return 'Today is '+new Date().toLocaleDateString(undefined,{weekday:'long',year:'numeric',month:'long',day:'numeric'});if(s.includes('open google')){window.open('https://www.google.com','_blank');return 'Opening Google.';}if(s.includes('open youtube')){window.open('https://www.youtube.com','_blank');return 'Opening YouTube.';}if(s.startsWith('search ')){window.open('https://www.google.com/search?q='+encodeURIComponent(q.slice(7)),'_blank');return 'Searching the web for '+q.slice(7);}if(s.startsWith('calculate ')){try{let expr=q.slice(10).replace(/[^0-9+\-*/().% ]/g,'');if(!expr)return 'I could not read that calculation.';return 'The answer is '+Function('"use strict";return ('+expr+')')();}catch(e){return 'I could not calculate that.';}}if(s.startsWith('remember ')){const n=q.slice(9);const a=JSON.parse(localStorage.getItem('jarvisNotes')||'[]');a.unshift(n);localStorage.setItem('jarvisNotes',JSON.stringify(a));renderNotes();return 'I saved that note.';}if(s.includes('help'))return 'You can ask for the time or date, say search followed by a topic, calculate followed by a sum, open Google or YouTube, or say remember followed by a note.';return null;}
-async function aiAnswer(q){const key=localStorage.getItem('jarvisGeminiKey');if(!key)return null;try{const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'You are JARVIS, a concise, helpful personal assistant. Answer clearly. User: '+q}]}]})});const j=await r.json();if(!r.ok)throw new Error(j.error?.message||'AI request failed');return j.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'I could not generate a response.';}catch(e){return 'AI connection error: '+e.message;}}
+
+async function aiAnswer(q) {
+  try {
+    const r = await fetch("YOUR_CLOUDFLARE_WORKER_URL", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{
+          role: "user",
+          parts: [{ text: q }]
+        }]
+      })
+    });
+
+    const data = await r.json();
+
+    if (!r.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    return data.text || "I could not generate a response.";
+  } catch (e) {
+    return "AI connection error: " + e.message;
+  }
+}
+
 async function handle(q){if(!q)return;addMsg('user',q);$('command').value='';status('THINKING');let a=localAnswer(q);if(a===null)a=await aiAnswer(q);if(a===null)a='I can do basic commands now. Connect a Gemini API key in AI Connection to enable open-ended AI answers.';say(a);status(listening?'LISTENING':'STANDBY');}
 $('ask').onsubmit=e=>{e.preventDefault();handle($('command').value.trim());};
 document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>handle(b.dataset.cmd));
