@@ -42,7 +42,35 @@ $('ask').onsubmit=e=>{e.preventDefault();handle($('command').value.trim());};
 document.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>handle(b.dataset.cmd));
 $('clear').onclick=()=>{chat.innerHTML='';};
 $('saveKey').onclick=()=>{const k=$('apiKey').value.trim();if(!k)return;localStorage.setItem('jarvisGeminiKey',k);$('apiKey').value='';$('keyState').textContent='AI key saved on this device.';};
-if(localStorage.getItem('jarvisGeminiKey'))$('keyState').textContent='AI key is saved on this device.';
+
+async function aiAnswer(q) {
+  try {
+    const r = await fetch(
+      "https://jarvis-ai.enochdoep3.workers.dev/",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            role: "user",
+            parts: [{ text: q }]
+          }]
+        })
+      }
+    );
+
+    const data = await r.json();
+
+    if (!r.ok) {
+      throw new Error(data.error || "AI request failed");
+    }
+
+    return data.text || "No response received.";
+  } catch (e) {
+    return "AI connection error: " + e.message;
+  }
+}
+
 function renderNotes(){const a=JSON.parse(localStorage.getItem('jarvisNotes')||'[]');$('notes').innerHTML='';a.forEach((n,i)=>{const d=document.createElement('div');d.textContent='📝 '+n;d.onclick=()=>{a.splice(i,1);localStorage.setItem('jarvisNotes',JSON.stringify(a));renderNotes();};$('notes').appendChild(d);});}
 $('saveNote').onclick=()=>{const n=$('note').value.trim();if(!n)return;const a=JSON.parse(localStorage.getItem('jarvisNotes')||'[]');a.unshift(n);localStorage.setItem('jarvisNotes',JSON.stringify(a));$('note').value='';renderNotes();};
 function renderReminders(){const a=JSON.parse(localStorage.getItem('jarvisReminders')||'[]');$('reminders').innerHTML='';a.forEach((n,i)=>{const d=document.createElement('div');d.textContent='⏰ '+n.text+' — '+new Date(n.at).toLocaleString();d.onclick=()=>{a.splice(i,1);localStorage.setItem('jarvisReminders',JSON.stringify(a));renderReminders();};$('reminders').appendChild(d);});}
