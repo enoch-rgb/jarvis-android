@@ -25,3 +25,4 @@ $('saveReminder').onclick=()=>{const t=$('reminder').value.trim();if(!t)return;c
 setInterval(()=>{const a=JSON.parse(localStorage.getItem('jarvisReminders')||'[]');const now=Date.now();const due=a.filter(x=>x.at<=now);if(due.length){due.forEach(x=>{say('Reminder: '+x.text);if('Notification'in window&&Notification.permission==='granted')new Notification('JARVIS reminder',{body:x.text});});localStorage.setItem('jarvisReminders',JSON.stringify(a.filter(x=>x.at>now)));renderReminders();}},15000);
 renderNotes();renderReminders();
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+https://jarvis-ai.enochdoep3.workers.dev/
